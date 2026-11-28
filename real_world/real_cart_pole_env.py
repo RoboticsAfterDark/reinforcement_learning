@@ -13,17 +13,16 @@ from gymnasium import spaces
 from cart_pole_serial import CartPoleSerial, PORT
 
 # episode ends when the cart is too far from center
-# firmware soft limits are at +-0.27 m, end the episode before them
-# TODO: this need to update as firmware limit is new
+# firmware soft limits are at +-0.295 m (0.65 / 2 - 0.03), end the episode before them
 X_THRESHOLD = 0.25
-MAX_EPISODE_STEPS = 500 # truncated after this many steps, 10 s at 50 Hz
+MAX_EPISODE_STEPS = 1000 # truncated after this many steps, 10 s at 100 Hz
 
 SPIN_SPEED_SCALE = 8.0 # rad/s, faster pole = less reward, so spinning pays nothing
 MAX_THETA_DOT = 20.0 # rad/s, faster is spinning, end the episode to protect the hardware
 
 # episode starts when the pole hangs still for STILL_TICKS
-STILL_SPEED = 1.0 # rad/s, one encoder count per tick is 0.87 rad/s
-STILL_TICKS = 50 # 1 s at 50 Hz
+STILL_SPEED = 1.0 # rad/s, one encoder count per tick is 1.75 rad/s, so still = no count change
+STILL_TICKS = 100 # 1 s at 100 Hz
 
 # firmware stops the cart if no action comes for this long, safety
 WATCHDOG_MS = 100
@@ -37,7 +36,12 @@ def wrap_angle(angle):
 def compute_reward(theta, theta_dot):
     # how upright the pole is: upright = 1, sideways = 0.5, hanging = 0
     # times how slow it is: still = 1, 8 rad/s = 0.37, 16 rad/s = 0.02, so spinning pays nothing
-    return float((1 + np.cos(theta)) / 2 * np.exp(-(theta_dot / SPIN_SPEED_SCALE) ** 2))
+    # full reward only near upright (|theta| < 0.175 rad = 10 deg, |theta_dot| < 4 rad/s), else 0.1 x
+    if abs(theta) < 0.175 and abs(theta_dot) < 4:
+        reward = float((1 + np.cos(theta)) / 2 * np.exp(-(theta_dot / SPIN_SPEED_SCALE) ** 2))
+    else:
+        reward = 0.1 * float((1 + np.cos(theta)) / 2 * np.exp(-(theta_dot / SPIN_SPEED_SCALE) ** 2))
+    return reward
 
 
 class RealCartPoleEnv(gym.Env):
@@ -96,7 +100,7 @@ class RealCartPoleEnv(gym.Env):
         return observation, {} # to keep structure: return observation, info
 
     def step(self, action):
-        # send the action, then wait for the next state, the firmware sets the 50 Hz pace
+        # send the action, then wait for the next state, the firmware sets the 100 Hz pace
         self.cart_pole.send_action(action)
         time_ms, raw_observation = self.cart_pole.read_state()
         observation = self.to_observation(raw_observation)

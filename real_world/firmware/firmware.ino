@@ -30,7 +30,7 @@ float last_theta_dot = 0;
 #define METERS_PER_REV 0.04  // belt with 20 tooth pulley so 40 mm per rev
 const float METERS_PER_STEP = METERS_PER_REV / STEPS_PER_REV;
 // TODO(abhi): adjust if needed
-#define MAX_STEPS_PER_S 1500  // 1500 * 0.0002 m = 0.3 m/s top speed
+#define MAX_STEPS_PER_S 3000  // 3000 * 0.0002 m = 0.6 m/s top speed
 long prev_cart_steps = 0;
 
 // AccelStepper::DRIVER because we are using stepper driver
@@ -51,14 +51,14 @@ long homing_start_steps = 0;
 const long HOME_STEPS = -(TRACK_LENGTH_M / 2) / METERS_PER_STEP;
 const long SOFT_LIMIT_STEPS = (TRACK_LENGTH_M / 2 - SOFT_LIMIT_MARGIN_M) / METERS_PER_STEP;
 
-// control loop timing 50 Hz
-#define CONTROL_PERIOD_US 20000UL
-unsigned long tick_scheduled_us = 0;  // planned tick time, +20 ms every tick, keeps 50 Hz
+// control loop timing 100 Hz
+#define CONTROL_PERIOD_US 10000UL
+unsigned long tick_scheduled_us = 0;  // planned tick time, +10 ms every tick, keeps 100 Hz
 unsigned long prev_tick_us = 0;       // actual time of last tick, for dt
 
 // action
 // one action changes the speed by CART_ACCEL_MPS2 for one control period
-// 7.5 m/s^2 * 0.02 s / (0.0002 m/step) = 750 steps/s (0.15 m/s) per action
+// 7.5 m/s^2 * 0.01 s / (0.0002 m/step) = 375 steps/s (0.075 m/s) per action
 #define CART_ACCEL_MPS2 7.50
 const float SPEED_CHANGE_PER_ACTION = CART_ACCEL_MPS2 * (CONTROL_PERIOD_US * 1e-6) / METERS_PER_STEP;
 
